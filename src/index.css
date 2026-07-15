@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+/* Tailwind v4 design tokens: declared via @theme so they're available as
+   utility classes (font-sans, etc.) and as CSS variables. */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: #0f172a;
+  text-rendering: optimizeLegibility;
+}
+
+/* Disable iOS tap flash on buttons / inputs in glass cards. */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
