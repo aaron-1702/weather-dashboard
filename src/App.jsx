@@ -55,9 +55,12 @@ export default function App() {
   const [error, setError] = useState(null)
   const [unit, setUnit] = useState(readLastUnit)
   // 'settings' | 'alerts' | null — what (if any) popover the sidebar
-  // toggled open. Sidebar's local `active` state drives the icon
-  // highlight; this drives the floating panel.
+  // toggled open. Drives the floating panel and is the source of
+  // truth for the sidebar icon highlight when a popover is open.
   const [popover, setPopover] = useState(null)
+  // Last navigation action (apps | locations | weather). The sidebar
+  // highlight falls back to this key whenever no popover is open.
+  const [lastNav, setLastNav] = useState(null)
 
   const { favorites, toggle: toggleFavorite } = useFavorites()
   const { coords, error: geoError, loading: geoLoading, request: requestGeo } =
@@ -175,21 +178,26 @@ export default function App() {
   }
 
   // Single entry point for sidebar clicks. The two popover-style
-  // actions (alerts, settings) toggle their own panel; the rest
-  // close any open panel and run a one-shot side effect.
+  // actions (alerts, settings) toggle their own panel; the navigation
+  // actions (apps, locations, weather) record themselves in `lastNav`
+  // so the sidebar highlight tracks the user's last *nav* action when
+  // no popover is open.
   function handleSidebarAction(action) {
     switch (action) {
       case 'apps':
+        setLastNav('apps')
         setPopover(null)
         if (typeof window !== 'undefined') {
           window.scrollTo({ top: 0, behavior: 'smooth' })
         }
         break
       case 'locations':
+        setLastNav('locations')
         setPopover(null)
         scrollToSection('othercities')
         break
       case 'weather':
+        setLastNav('weather')
         setPopover(null)
         scrollToSection('weather')
         break
@@ -219,11 +227,17 @@ export default function App() {
     }
   }
 
+  // Sidebar highlight: open popover wins; otherwise the last nav
+  // action; falls back to 'apps' so the dashboard icon lights up on
+  // first paint.
+  const sidebarActive = popover ?? lastNav ?? 'apps'
+
   return (
     <div className="flex min-h-screen bg-canvas text-cream">
       <Sidebar
         favoriteCount={favorites.length}
         onAction={handleSidebarAction}
+        active={sidebarActive}
       />
 
       <div className="flex w-full min-w-0 flex-col">
