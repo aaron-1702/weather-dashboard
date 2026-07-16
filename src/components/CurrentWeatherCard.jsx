@@ -1,107 +1,129 @@
-import { getWeatherMeta } from '../lib/weatherCodes.js'
+import { SunCloudHero, IconPin, IconStar } from './icons.jsx'
 
-function formatLocaltime(localtime) {
-  if (!localtime) return null
-  const [datePart, timePart] = localtime.split(' ')
-  if (!datePart) return timePart || null
-  try {
-    const d = new Date(localtime.replace(' ', 'T'))
-    if (Number.isNaN(d.getTime())) return null
-    const weekday = d.toLocaleDateString('de-DE', { weekday: 'long' })
-    const dayMonth = d.toLocaleDateString('de-DE', {
-      day: '2-digit',
-      month: 'long',
-    })
-    return { weekday, dayMonth, time: timePart }
-  } catch {
-    return null
-  }
-}
-
+// Hero weather card mirroring the redesign: a location pill in the
+// top-left, an F/C unit toggle in the top-right, the large temperature
+// with "Feels like", and a sun / cloud illustration on the right.
 export default function CurrentWeatherCard({
   data,
   isFavorite,
   onToggleFavorite,
+  unit = 'C',
+  onUnitChange,
 }) {
   if (!data) return null
 
   const { current, location, forecast } = data
-  const meta = getWeatherMeta(current.condition.code)
-  const isDay = current.is_day === 1
-  const time = formatLocaltime(location.localtime)
   const astro = forecast?.forecastday?.[0]?.astro
+  const hi = Math.round(forecast?.forecastday?.[0]?.day?.maxtemp_c ?? current.temp_c)
+  const lo = Math.round(forecast?.forecastday?.[0]?.day?.mintemp_c ?? current.temp_c)
+
+  const temp = unit === 'F' ? Math.round(current.temp_f) : Math.round(current.temp_c)
+  const feels =
+    unit === 'F' ? Math.round(current.feelslike_f) : Math.round(current.feelslike_c)
+  const unitLabel = unit === 'F' ? 'F' : 'C'
 
   return (
-    <div className="bg-white/15 backdrop-blur-lg border border-white/25 rounded-3xl shadow-2xl p-6 sm:p-8 text-white">
-      <div className="flex items-start justify-between gap-4 mb-6">
-        <div className="min-w-0">
-          <h2 className="text-2xl sm:text-3xl font-semibold truncate">
-            {location.name}
-          </h2>
-          <p className="text-white/80 truncate">
-            {location.region ? `${location.region}, ` : ''}
-            {location.country}
-          </p>
-          {time && (
-            <p className="text-white/60 text-sm mt-1">
-              {time.weekday}, {time.dayMonth} · {time.time}
-            </p>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={onToggleFavorite}
-          className="text-3xl active:scale-90 transition hover:scale-110 leading-none"
-          aria-label={isFavorite ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'}
-          title={isFavorite ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'}
-        >
-          <span aria-hidden style={{ color: isFavorite ? '#fde047' : 'rgba(255,255,255,0.7)' }}>
-            {isFavorite ? '★' : '☆'}
-          </span>
-        </button>
+    <section
+      className="relative overflow-hidden rounded-[28px] bg-panel p-6 sm:p-7 ring-1 ring-line/60 shadow-xl"
+      aria-label={`Aktuelles Wetter für ${location.name}`}
+    >
+      {/* Decorative subtle star field */}
+      <div className="pointer-events-none absolute inset-0 opacity-60" aria-hidden>
+        <span className="absolute left-3 top-4 text-[6px] text-cream-dim/30">⋆</span>
+        <span className="absolute left-1/3 top-12 text-[5px] text-cream-dim/25">⋆</span>
+        <span className="absolute right-10 bottom-10 text-[5px] text-cream-dim/25">⋆</span>
       </div>
 
-      <div className="flex items-center justify-between gap-4 mb-6">
+      {/* Top row: location pill + F/C toggle
+          The pill is *not* a button — the city name is informational.
+          The star is its own button so accidental clicks on the city
+          don't toggle favourite state. */}
+      <div className="relative flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 rounded-full bg-panel-2/90 py-1.5 pl-3 pr-2 ring-1 ring-line">
+          <IconPin className="h-3.5 w-3.5 text-cream" aria-hidden />
+          <span className="text-[13px] font-medium text-cream">{location.name}</span>
+          <button
+            type="button"
+            onClick={onToggleFavorite}
+            className="ml-1 inline-flex h-6 w-6 items-center justify-center rounded-full text-muted transition hover:bg-pill hover:text-cream focus-glow"
+            title={isFavorite ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'}
+            aria-label={
+              isFavorite ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'
+            }
+            aria-pressed={isFavorite}
+          >
+            <IconStar filled={isFavorite} className="h-3.5 w-3.5" />
+          </button>
+        </div>
+
+        {/* Fahrenheit / Celsius segmented toggle */}
+        {onUnitChange && (
+          <div
+            className="flex overflow-hidden rounded-full bg-panel-2/90 ring-1 ring-line"
+            role="group"
+            aria-label="Temperatureinheit"
+          >
+            <UnitButton active={unit === 'F'} onClick={() => onUnitChange('F')}>
+              F°
+            </UnitButton>
+            <UnitButton active={unit === 'C'} onClick={() => onUnitChange('C')}>
+              C°
+            </UnitButton>
+          </div>
+        )}
+      </div>
+
+      {/* Middle: temperature + illustration */}
+      <div className="relative mt-5 flex items-end justify-between gap-3">
         <div>
-          <div className="text-6xl sm:text-7xl font-light leading-none tabular-nums">
-            {Math.round(current.temp_c)}
-            <span className="text-3xl sm:text-4xl align-top">°C</span>
-          </div>
-          <div className="text-white/70 mt-2">
-            Gefühlt {Math.round(current.feelslike_c)}°C
-          </div>
+          <p className="text-[15px] font-medium text-cream">Weather</p>
+          <p className="text-xs text-muted">Now</p>
+          <p className="mt-6 text-[64px] font-light leading-none tracking-tight text-cream sm:text-[72px]">
+            {temp}°
+            <span className="text-[28px] align-top text-cream/80">{unitLabel}</span>
+          </p>
+          <p className="mt-2 text-[13px] text-muted">
+            Feels like {feels}°{unitLabel}
+          </p>
         </div>
-        <div className="text-6xl sm:text-7xl leading-none drop-shadow-lg">
-          {meta.icon}
-        </div>
+        <SunCloudHero className="h-32 w-44 shrink-0 sm:h-36 sm:w-52" />
       </div>
 
-      <div className="text-lg sm:text-xl text-white/90 mb-6">{meta.de}</div>
-
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Stat label="💧 Luftfeuchte" value={`${current.humidity ?? '–'}%`} />
-        <Stat label="💨 Wind" value={`${Math.round(current.wind_kph ?? 0)} km/h`} />
-        <Stat label="🧭 Richtung" value={current.wind_dir || '–'} />
-        <Stat label="☀️ UV-Index" value={current.uv ?? '–'} />
-        <Stat label="👁️ Sichtweite" value={`${current.vis_km ?? '–'} km`} />
-        <Stat label="🔽 Druck" value={`${current.pressure_mb ?? '–'} hPa`} />
-        <Stat label="🌅 Sonnenaufgang" value={astro?.sunrise || '–'} />
-        <Stat label="🌇 Sonnenuntergang" value={astro?.sunset || '–'} />
+      {/* Footer: high / low */}
+      <div className="relative mt-4 flex items-center justify-center gap-8 text-[13px] text-cream-dim">
+        <span>
+          High: <span className="text-cream">{hi}°</span>
+        </span>
+        <span className="h-4 w-px bg-line" aria-hidden />
+        <span>
+          Low: <span className="text-cream">{lo}°</span>
+        </span>
       </div>
 
-      <div className="mt-4 text-white/70 text-sm">
-        {isDay ? '☀️ Tag' : '🌙 Nacht'}
-        {current.cloud !== undefined ? ` · Wolken ${current.cloud}%` : ''}
-      </div>
-    </div>
+      {/* Helper info kept for forecast reuse */}
+      {astro && (
+        <span className="sr-only">
+          Sonnenaufgang {astro.sunrise}, Sonnenuntergang {astro.sunset}
+        </span>
+      )}
+    </section>
   )
 }
 
-function Stat({ label, value }) {
+function UnitButton({ active, onClick, children }) {
   return (
-    <div className="bg-white/10 rounded-xl px-4 py-3 border border-white/10">
-      <div className="text-xs text-white/70 leading-tight">{label}</div>
-      <div className="text-base font-medium mt-1 tabular-nums">{value}</div>
-    </div>
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={[
+        'px-3.5 py-1.5 text-[13px] font-medium transition rounded-full',
+        active
+          ? 'bg-lime text-canvas shadow-sm'
+          : 'text-muted hover:text-cream',
+      ].join(' ')}
+    >
+      {children}
+    </button>
   )
 }

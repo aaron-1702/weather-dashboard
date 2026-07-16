@@ -1,12 +1,34 @@
 @import "tailwindcss";
 
-/* Tailwind v4 design tokens: declared via @theme so they're available as
-   utility classes (font-sans, etc.) and as CSS variables. */
+/* ─── Design tokens ────────────────────────────────────────────────────
+   The dashboard uses a "midnight forest" palette inspired by the design
+   reference. Tokens are declared via @theme so they're available as
+   utility classes (bg-canvas, text-cream, …) and as CSS variables. */
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, sans-serif;
+  --color-canvas: #07150d;
+  --color-canvas-2: #0b1f15;
+  --color-sidebar: #0a1c12;
+  --color-panel: #11301f;
+  --color-panel-2: #143826;
+  --color-panel-3: #1a4330;
+  --color-pill: #1d4530;
+  --color-pill-strong: #25603d;
+  --color-line: #1f4a35;
+
+  --color-cream: #ede7d3;
+  --color-cream-dim: #c8c5b3;
+  --color-muted: #9aa799;
+  --color-faint: #6e7a6a;
+
+  --color-lime: #bce372;
+  --color-green: #5ec27f;
+  --color-orange: #f0a04b;
+
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
+/* ─── Base reset ─────────────────────────────────────────────────────── */
 html,
 body,
 #root {
@@ -16,13 +38,46 @@ body,
 
 body {
   font-family: var(--font-sans);
+  color: var(--color-cream);
+  background-color: var(--color-canvas);
+  background-image:
+    radial-gradient(at 12% 6%, rgba(31, 99, 60, 0.18) 0px, transparent 55%),
+    radial-gradient(at 92% 110%, rgba(11, 60, 36, 0.55) 0px, transparent 60%);
+  background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: #0f172a;
   text-rendering: optimizeLegibility;
 }
 
-/* Disable iOS tap flash on buttons / inputs in glass cards. */
 * {
   -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+/* Custom thin scrollbar, only on overflow containers that opt-in. */
+.scroll-thin::-webkit-scrollbar {
+  width: 6px;
+}
+.scroll-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scroll-thin::-webkit-scrollbar-thumb {
+  background: var(--color-line);
+  border-radius: 3px;
+}
+
+/* Smooth focus ring consistent across inputs/buttons. */
+.focus-glow:focus-visible {
+  outline: 2px solid var(--color-lime);
+  outline-offset: 2px;
 }
