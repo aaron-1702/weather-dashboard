@@ -28,7 +28,7 @@ Sign up at [weatherapi.com](https://www.weatherapi.com/) — the free tier inclu
 ### 3. Create `.env` file
 
 ```bash
-cp .env.example .env
+ni .env
 ```
 
 Then edit `weather-dashboard/.env`:
